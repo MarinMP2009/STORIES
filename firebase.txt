@@ -1,10 +1,17 @@
-아래 내용을 모두 지우고, Firebase가 보여 주는 firebaseConfig 코드를 통째로 붙여 넣으세요.
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
+// Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyA3z6HsxzVLwQAyAALqnLgAgQb7lx71xj4",
+  authDomain: "stories-257cd.firebaseapp.com",
+  projectId: "stories-257cd",
+  storageBucket: "stories-257cd.firebasestorage.app",
+  messagingSenderId: "320843326004",
+  appId: "1:320843326004:web:8f055ad9b8d02cb1f46061"
 };
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
