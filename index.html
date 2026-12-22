@@ -132,6 +132,7 @@ input[type=color]{width:60px;height:44px;padding:2px;border:1.5px solid var(--ru
 <dialog id="dg"></dialog><div id="toast" role="status" hidden></div>
 
 <script>
+'use strict';
 {
 const $=i=>document.getElementById(i);
 const h=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='style')e.style.cssText=v;else if(a.startsWith('on')||a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null&&x!==false));return e};
@@ -193,12 +194,12 @@ $('ord').onclick=()=>{desc=!desc;LS.set('desc',desc);draw()};$('trashb').onclick
 
 /* 창 */
 const D=$('dg');
-function open(title,body,acts){D.replaceChildren(h('form',{method:'dialog',onsubmit:e=>{e.preventDefault();D.querySelector('.act .p,.act .d')?.click()}},h('h2',{},title),...body,h('div',{className:'act'},...acts)));if(!D.open)D.showModal()}
+function openDlg(title,body,acts){D.replaceChildren(h('form',{method:'dialog',onsubmit:e=>{e.preventDefault();D.querySelector('.act .p,.act .d')?.click()}},h('h2',{},title),...body,h('div',{className:'act'},...acts)));if(!D.open)D.showModal()}
 const cancel=()=>h('button',{type:'button',className:'b',onclick:()=>D.close()},'취소');
 const run=(b,f)=>async()=>{if(b.disabled)return;b.disabled=true;try{if(await f()!==false)D.close()}finally{b.disabled=false}};
 const actb=(t,f,c='p')=>{const b=h('button',{type:'button',className:'b '+c},t);b.onclick=run(b,f);return b};
 const fl=(t,e)=>h('label',{className:'fl'},h('span',{},t),e);
-const ask=(t,m,ok,f)=>open(t,[h('p',{},m)],[cancel(),actb(ok,()=>tryw(f),'d')]);
+const ask=(t,m,ok,f)=>openDlg(t,[h('p',{},m)],[cancel(),actb(ok,()=>tryw(f),'d')]);
 const COL=['#2340c8','#d3302f','#f2b705','#0f8a7e','#e8648c','#6b4bb8','#ff7a1a','#5fb4e8','#8a5a3c','#2f3440','#9aa3b2','#efe3c8'];
 const tree=(skip=[])=>[...F.values()].filter(f=>live(f.id)&&!skip.includes(f.id)).map(f=>[f.id,path(f.id).map(x=>x.name).join(' › ')]).sort((a,b)=>a[1].localeCompare(b[1],'ko'));
 const sel=(id,opts,v)=>{const s=h('select',{id},...opts.map(o=>h('option',{value:o[0]},o[1])));s.value=v;return s};
@@ -210,7 +211,7 @@ function fdDlg(f,parent){
  const rm=h('button',{type:'button',className:'b',onclick:()=>{img=null;upd()}},'이미지 빼기');
  const upd=()=>{pv.replaceChildren(shape(color,img&&isrc(img),true));rm.hidden=!img;sw.replaceChildren(...COL.map((c,i)=>h('button',{type:'button',className:c===color?'on':'',style:'--c:'+c,'aria-label':'색 '+(i+1),onclick:()=>{color=pick.value=c;upd()}})))};upd();
  const where=f?sel('d-par',[['','맨 바깥'],...tree(under(f.id))],f.parent||''):null;
- open(f?'폴더 설정':'새 폴더',[pv,fl('이름',name),h('div',{className:'fl'},h('span',{},'색'),sw,h('div',{className:'row'},pick,h('span',{},'원하는 색 직접 고르기'))),h('div',{className:'fl'},h('span',{},'색 대신 이미지'),h('div',{className:'row'},h('button',{type:'button',className:'b',onclick:()=>file.click()},'이미지 고르기'),rm,file)),where&&fl('들어갈 곳',where)].filter(Boolean),
+ openDlg(f?'폴더 설정':'새 폴더',[pv,fl('이름',name),h('div',{className:'fl'},h('span',{},'색'),sw,h('div',{className:'row'},pick,h('span',{},'원하는 색 직접 고르기'))),h('div',{className:'fl'},h('span',{},'색 대신 이미지'),h('div',{className:'row'},h('button',{type:'button',className:'b',onclick:()=>file.click()},'이미지 고르기'),rm,file)),where&&fl('들어갈 곳',where)].filter(Boolean),
  [f&&h('button',{type:'button',className:'b l',onclick:()=>{const u=under(f.id),n=[...E.values()].filter(e=>!e.trash&&u.includes(e.folder)).length;ask('폴더를 휴지통으로 보낼까요?',`‘${f.name}’${n?` 안의 글 ${n}편도 함께 가요.`:' 폴더를 보내요.'} 휴지통에서 다시 꺼낼 수 있어요.`,'보내기',async()=>{await fdoc(f.id).update({trash:Date.now()});go(f.parent?'f-'+f.parent:'')})}},'버리기'),cancel(),actb(f?'저장':'만들기',async()=>{
   if(!name.value.trim()){name.focus();toast('폴더 이름을 적어 주세요.');return false}
   return tryw(async()=>{const v={name:name.value.trim(),color,img};if(f)await fdoc(f.id).update({...v,parent:where.value});else await fdoc(nid()).set({...v,parent,at:Date.now()})})})].filter(Boolean));
@@ -219,7 +220,7 @@ function fdDlg(f,parent){
 function epDlg(e,folder){
  const nx=Math.max(0,...epsOf(folder||e.folder).map(x=>x.no))+1;
  const no=h('input',{id:'d-no',type:'number',min:0,step:1,inputMode:'numeric',value:e?e.no:nx}),ti=h('input',{id:'d-ti',value:e?.title||'',maxLength:100,placeholder:'나중에 바꿔도 돼요'}),w=e?sel('d-fo',tree(),e.folder):null;
- open(e?'제목과 화수':'새 글',[fl('몇 화인가요',no),fl('이번 화 제목',ti),w&&fl('들어 있는 폴더',w)].filter(Boolean),[e&&h('button',{type:'button',className:'b l',onclick:()=>ask('글을 휴지통으로 보낼까요?',`‘${epName(e)}’은 휴지통에서 다시 꺼낼 수 있어요.`,'보내기',async()=>{await edoc(e.id).update({trash:Date.now()});if(view.k==='ed')go('f-'+e.folder)})},'버리기'),cancel(),actb(e?'저장':'쓰기 시작',async()=>{
+ openDlg(e?'제목과 화수':'새 글',[fl('몇 화인가요',no),fl('이번 화 제목',ti),w&&fl('들어 있는 폴더',w)].filter(Boolean),[e&&h('button',{type:'button',className:'b l',onclick:()=>ask('글을 휴지통으로 보낼까요?',`‘${epName(e)}’은 휴지통에서 다시 꺼낼 수 있어요.`,'보내기',async()=>{await edoc(e.id).update({trash:Date.now()});if(view.k==='ed')go('f-'+e.folder)})},'버리기'),cancel(),actb(e?'저장':'쓰기 시작',async()=>{
   const n=Number(no.value);if(no.value===''||!Number.isInteger(n)||n<0){no.focus();toast('화수는 0 이상의 숫자로 적어 주세요.');return false}
   const t=ti.value.trim();
   if(e)return tryw(()=>edoc(e.id).update({no:n,title:t,folder:w.value||e.folder}));
@@ -288,7 +289,7 @@ function paint(){
 function gauge(t){const n=count(t),{min,max}=goal,top=max*1.4,b=$('bar').children;b[1].style.left=min/top*100+'%';b[1].style.width=(max-min)/top*100+'%';b[2].style.width=Math.min(100,n/top*100)+'%';
  $('ln').textContent=nf(n)+'자';$('lv').textContent=!n?'':n<min*.6?`한 화로는 짧아요. ${nf(min-n)}자 더`:n<min?`거의 다 왔어요. ${nf(min-n)}자 더`:n<=max?'한 화로 딱 적당해요':n<=max*1.2?`조금 길어요. ${nf(n-max)}자 넘음`:'많이 길어요. 두 화로 나눠도 좋아요';
  $('ls').textContent=`공백 빼고 ${nf([...t.replace(/\s/g,'')].length)}자 · 기준 ${nf(min)}~${nf(max)}자`}
-$('lt').onclick=()=>{const a=h('input',{id:'d-min',type:'number',min:1,value:goal.min}),b=h('input',{id:'d-max',type:'number',min:1,value:goal.max});open('한 화 분량 기준',[h('p',{},'공백은 세고 줄바꿈은 세지 않아요. 웹소설은 보통 5,000~5,500자예요.'),fl('최소 글자 수',a),fl('최대 글자 수',b)],[cancel(),actb('저장',async()=>{const x=+a.value,y=+b.value;if(!(x>0&&y>x)){toast('최대가 최소보다 커야 해요.');return false}const ok=await tryw(()=>db.doc('settings/main').set({min:x,max:y}));if(ok){goal={min:x,max:y};if(cur)gauge(cur.text)}return ok})])};
+$('lt').onclick=()=>{const a=h('input',{id:'d-min',type:'number',min:1,value:goal.min}),b=h('input',{id:'d-max',type:'number',min:1,value:goal.max});openDlg('한 화 분량 기준',[h('p',{},'공백은 세고 줄바꿈은 세지 않아요. 웹소설은 보통 5,000~5,500자예요.'),fl('최소 글자 수',a),fl('최대 글자 수',b)],[cancel(),actb('저장',async()=>{const x=+a.value,y=+b.value;if(!(x>0&&y>x)){toast('최대가 최소보다 커야 해요.');return false}const ok=await tryw(()=>db.doc('settings/main').set({min:x,max:y}));if(ok){goal={min:x,max:y};if(cur)gauge(cur.text)}return ok})])};
 $('et').onclick=()=>{const e=E.get(cur?.id);if(e)epDlg(e)};$('eb').onclick=()=>go('f-'+(E.get(cur?.id)?.folder||''));
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(cur.text);toast('본문을 복사했어요.')}catch{ta.focus();ta.select();toast('본문을 선택했어요. 복사를 눌러 주세요.')}};
 const fn=s=>s.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'원고';
@@ -321,7 +322,7 @@ $('qk').onclick=()=>{const c=cur,t=c.text;if(!t.trim())return say('아직 쓴 �
 const copyT=async t=>{try{await navigator.clipboard.writeText(t);return true}catch{const x=h('textarea',{value:t,style:'position:fixed;top:0;opacity:0'});document.body.append(x);x.select();const ok=document.execCommand('copy');x.remove();return ok}};
 $('go').onclick=$('cg').onclick=async()=>{const c=cur,ks=Object.keys(KN).filter(k=>$('k-'+k).checked);if(!c.text.trim())return say('아직 쓴 글이 없어요.');if(!ks.length)return say('검사할 종류를 하나 이상 골라 주세요.');c.ks=ks;const ok=await copyT(prompt(ks,c.text));$('ask').hidden=!ok;say(ok?'':'복사하지 못했어요. 브라우저에서 복사를 허용해 주세요.')};
 $('pa').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch{}if(t.includes('"quote"')&&!t.includes('<본문>')&&take2(t))return;
- const x=h('textarea',{id:'d-ans',rows:8,style:'width:100%;font:inherit;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:inherit;padding:10px'});open('Claude의 답 붙여넣기',[x],[cancel(),actb('표시하기',async()=>take2(x.value))]);x.focus()};
+ const x=h('textarea',{id:'d-ans',rows:8,style:'width:100%;font:inherit;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:inherit;padding:10px'});openDlg('Claude의 답 붙여넣기',[x],[cancel(),actb('표시하기',async()=>take2(x.value))]);x.focus()};
 function take2(t){const c=cur;let r;try{r=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}catch{}if(!Array.isArray(r)){toast('답을 읽지 못했어요. 코드 블록 안의 내용을 처음부터 끝까지 복사해 주세요.');return false}
  const ks=c.ks||Object.keys(KN);let miss=0,at=0;c.iss=c.iss.filter(i=>!ks.includes(i.k));for(const x of r){const q=String(x?.quote??'').trim(),k=x?.type,f=String(x?.fix??'').trim();if(!KN[k]||!q||q===f||(k==='spell'&&!f))continue;let p=c.text.indexOf(q,at);if(p<0)p=c.text.indexOf(q);if(p<0){miss++;continue}at=p;put(c,{k,q,fix:f,why:String(x.why??''),pos:p})}
  $('ask').hidden=true;paint();const n=c.iss.filter(i=>i.live).length;say((n?`${n}곳을 찾았어요. 색칠된 곳을 누르면 설명이 나와요.`:'고칠 곳을 찾지 못했어요.')+(miss?` ${miss}곳은 본문이 달라져서 표시하지 못했어요.`:''));return true}
